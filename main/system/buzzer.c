@@ -15,6 +15,7 @@
 #include "driver/gpio.h"
 #include "esp_timer.h"
 
+
 static int s_buzzer_gpio = -1;
 static bool s_active_high = true;
 static bool s_inited = false;

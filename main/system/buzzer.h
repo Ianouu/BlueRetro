@@ -8,6 +8,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#define BUZZER_GPIO 18
 
 /* Simple musical note representation for melody playback */
 typedef struct {

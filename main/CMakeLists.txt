@@ -66,6 +66,7 @@ set(srcs
     "system/bare_metal_app_cpu.c"
     "system/buzzer.c"
     "system/buzzer_melodies.c"
+    "system/conn_led.c"
     "system/core0_stall.c"
     "system/core0_stall_highint_hdl.S"
     "system/startup.c"

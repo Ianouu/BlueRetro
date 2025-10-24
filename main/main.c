@@ -16,6 +16,7 @@
 #include "system/delay.h"
 #include "system/fs.h"
 #include "system/led.h"
+#include "system/conn_led.h"
 #include "system/buzzer.h"
 #include "adapter/adapter.h"
 #include "adapter/adapter_debug.h"
@@ -92,7 +93,10 @@ static void wl_init_task(void *arg) {
 #endif
 
     err_led_init(chip_package);
-    buzzer_init(27, true);
+    conn_leds_init();
+#ifdef BUZZER_GPIO
+    buzzer_init(BUZZER_GPIO, true);
+#endif
     playMelody(buzzer_melody_startup, buzzer_melody_startup_len, 50, true);
 
     core0_stall_init();

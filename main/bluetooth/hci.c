@@ -19,6 +19,7 @@
 #include "system/led.h"
 #include "system/buzzer.h"
 #include "system/buzzer_melodies.h"
+#include "system/conn_led.h"
 #include "adapter/config.h"
 #include "wired/wired_bare.h"
 #include "zephyr/uuid.h"
@@ -1111,6 +1112,8 @@ static void bt_hci_le_meta_evt_hdlr(struct bt_hci_pkt *bt_hci_evt_pkt) {
                     atomic_set_bit(&device->flags, BT_DEV_IS_BLE);
                     /* Play P1/P2 connected melody asynchronously */
                     buzzer_play_connected_for_device(device);
+                    /* Turn ON connection LED for port (0 = P1, 1 = P2) */
+                    conn_led_set(device->ids.id, true);
                     if (bt_host_load_le_ltk(&device->le_remote_bdaddr, &encrypt_info, &master_ident) == 0) {
                         bt_hci_start_encryption(device->acl_handle, *(uint64_t *)master_ident.rand, *(uint16_t *)master_ident.ediv, encrypt_info.ltk);
                     }
@@ -1478,6 +1481,8 @@ void bt_hci_evt_hdlr(struct bt_hci_pkt *bt_hci_evt_pkt) {
                     bt_mon_log(true, "dev: %ld acl_handle: 0x%04X\n", device->ids.id, device->acl_handle);
                     /* Play P1/P2 connected melody asynchronously */
                     buzzer_play_connected_for_device(device);
+                    /* Turn ON connection LED for port (0 = P1, 1 = P2) */
+                    conn_led_set(device->ids.id, true);
                     bt_hci_cmd_le_set_adv_disable(NULL);
                     bt_hci_cmd_remote_name_request(device->remote_bdaddr);
                 }
@@ -1521,6 +1526,8 @@ void bt_hci_evt_hdlr(struct bt_hci_pkt *bt_hci_evt_pkt) {
                 printf("# DISCONN from dev: %ld\n", device->ids.id);
                 /* Play P1/P2 disconnected melody asynchronously */
                 buzzer_play_disconnected_for_device(device);
+                /* Turn OFF connection LED for port (0 = P1, 1 = P2) */
+                conn_led_set(device->ids.id, false);
                 bt_host_reset_dev(device);
                 if (bt_host_get_active_dev(&device) == BT_NONE) {
                     if (config.global_cfg.inquiry_mode == INQ_AUTO) {
