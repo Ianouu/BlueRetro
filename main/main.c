@@ -16,6 +16,7 @@
 #include "system/delay.h"
 #include "system/fs.h"
 #include "system/led.h"
+#include "system/buzzer.h"
 #include "adapter/adapter.h"
 #include "adapter/adapter_debug.h"
 #include "adapter/config.h"
@@ -92,6 +93,11 @@ static void wl_init_task(void *arg) {
 
     err_led_init(chip_package);
 
+    // Initialize passive buzzer on GPIO23 (active high) and play a short boot beep
+    // Note: "polarity" here means logic level that enables the buzzer: active high => 1 = ON
+    buzzer_init(23, true);
+    buzzer_beep(1200, 100);
+
     core0_stall_init();
 
 #ifndef CONFIG_BLUERETRO_QEMU
@@ -129,6 +135,7 @@ static void wl_init_task(void *arg) {
     mc_init();
 
     sys_mgr_init(chip_package);
+
 #endif
 
 #ifdef CONFIG_BLUERETRO_WS_CMDS
