@@ -1070,8 +1070,6 @@ static void bt_hci_le_meta_evt_hdlr(struct bt_hci_pkt *bt_hci_evt_pkt) {
                     bt_hci_cmd_le_set_scan_enable(0);
                     bt_hci_cmd_le_set_scan_param_active();
                     bt_hci_cmd_le_set_scan_enable(1);
-                    /* Short high-pitch beep on controller connect (BLE) */
-                    buzzer_beep(2200, 80);
                 }
             }
             else {
@@ -1430,8 +1428,6 @@ void bt_hci_evt_hdlr(struct bt_hci_pkt *bt_hci_evt_pkt) {
                     bt_mon_log(true, "dev: %ld acl_handle: 0x%04X\n", device->ids.id, device->acl_handle);
                     bt_hci_cmd_le_set_adv_disable(NULL);
                     bt_hci_cmd_remote_name_request(device->remote_bdaddr);
-                    /* Short high-pitch beep on controller connect (BR/EDR) */
-                    buzzer_beep(2200, 80);
                 }
             }
             else {
@@ -1471,8 +1467,6 @@ void bt_hci_evt_hdlr(struct bt_hci_pkt *bt_hci_evt_pkt) {
             bt_host_get_dev_from_handle(disconn_complete->handle, &device);
             if (device) {
                 printf("# DISCONN from dev: %ld\n", device->ids.id);
-                /* Lower-pitch beep on controller disconnect */
-                buzzer_beep(800, 120);
                 bt_host_reset_dev(device);
                 if (bt_host_get_active_dev(&device) == BT_NONE) {
                     if (config.global_cfg.inquiry_mode == INQ_AUTO) {

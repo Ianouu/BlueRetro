@@ -92,11 +92,8 @@ static void wl_init_task(void *arg) {
 #endif
 
     err_led_init(chip_package);
-
-    // Initialize passive buzzer on GPIO23 (active high) and play a short boot beep
-    // Note: "polarity" here means logic level that enables the buzzer: active high => 1 = ON
-    buzzer_init(23, true);
-    buzzer_beep(1200, 100);
+    buzzer_init(27, true);
+    playMelody(buzzer_melody_startup, buzzer_melody_startup_len, 50, true);
 
     core0_stall_init();
 
