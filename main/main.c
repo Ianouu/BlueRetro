@@ -16,6 +16,7 @@
 #include "system/delay.h"
 #include "system/fs.h"
 #include "system/led.h"
+#include "system/buzzer.h"
 #include "adapter/adapter.h"
 #include "adapter/adapter_debug.h"
 #include "adapter/config.h"
@@ -91,6 +92,8 @@ static void wl_init_task(void *arg) {
 #endif
 
     err_led_init(chip_package);
+    buzzer_init(27, true);
+    playMelody(buzzer_melody_startup, buzzer_melody_startup_len, 50, true);
 
     core0_stall_init();
 
@@ -129,6 +132,7 @@ static void wl_init_task(void *arg) {
     mc_init();
 
     sys_mgr_init(chip_package);
+
 #endif
 
 #ifdef CONFIG_BLUERETRO_WS_CMDS

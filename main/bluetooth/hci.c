@@ -4,6 +4,7 @@
  */
 
 #include <stdio.h>
+#include <stdint.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include <freertos/ringbuf.h>
@@ -16,6 +17,8 @@
 #include "smp.h"
 #include "tools/util.h"
 #include "system/led.h"
+#include "system/buzzer.h"
+#include "system/buzzer_melodies.h"
 #include "adapter/config.h"
 #include "wired/wired_bare.h"
 #include "zephyr/uuid.h"
@@ -67,6 +70,52 @@ static uint32_t inquiry_state = 0;
 static uint32_t inquiry_override = 0;
 static RingbufHandle_t randq_hdl, encryptq_hdl;
 static char local_name[24] = "BlueRetro";
+
+/* Buzzer melody async helpers to avoid blocking HCI event handling */
+static void buzzer_melody_task(void *pv) {
+    int code = (int)(intptr_t)pv;
+    switch (code) {
+        case 0:
+            playMelody(buzzer_melody_connected_p1, buzzer_melody_connected_p1_len, 30, false);
+            break;
+        case 1:
+            playMelody(buzzer_melody_connected_p2, buzzer_melody_connected_p2_len, 30, false);
+            break;
+        case 2:
+            playMelody(buzzer_melody_deconnected_p1, buzzer_melody_deconnected_p1_len, 30, false);
+            break;
+        case 3:
+            playMelody(buzzer_melody_deconnected_p2, buzzer_melody_deconnected_p2_len, 30, false);
+            break;
+        default:
+            break;
+    }
+    vTaskDelete(NULL);
+}
+
+static inline void buzzer_play_connected_for_device(struct bt_dev *device) {
+    if (!device) {
+        return;
+    }
+    if (device->ids.id == 0) {
+        (void)xTaskCreate(buzzer_melody_task, "buzz_mel", 1024, (void*)(intptr_t)0, 2, NULL);
+    }
+    else if (device->ids.id == 1) {
+        (void)xTaskCreate(buzzer_melody_task, "buzz_mel", 1024, (void*)(intptr_t)1, 2, NULL);
+    }
+}
+
+static inline void buzzer_play_disconnected_for_device(struct bt_dev *device) {
+    if (!device) {
+        return;
+    }
+    if (device->ids.id == 0) {
+        (void)xTaskCreate(buzzer_melody_task, "buzz_mel", 1024, (void*)(intptr_t)2, 2, NULL);
+    }
+    else if (device->ids.id == 1) {
+        (void)xTaskCreate(buzzer_melody_task, "buzz_mel", 1024, (void*)(intptr_t)3, 2, NULL);
+    }
+}
 
 static void bt_hci_cmd(uint16_t opcode, uint32_t cp_len);
 //static void bt_hci_cmd_inquiry(void *cp);
@@ -1060,6 +1109,8 @@ static void bt_hci_le_meta_evt_hdlr(struct bt_hci_pkt *bt_hci_evt_pkt) {
                     printf("dev: %ld acl_handle: 0x%04X\n", device->ids.id, device->acl_handle);
                     bt_mon_log(true, "dev: %ld acl_handle: 0x%04X\n", device->ids.id, device->acl_handle);
                     atomic_set_bit(&device->flags, BT_DEV_IS_BLE);
+                    /* Play P1/P2 connected melody asynchronously */
+                    buzzer_play_connected_for_device(device);
                     if (bt_host_load_le_ltk(&device->le_remote_bdaddr, &encrypt_info, &master_ident) == 0) {
                         bt_hci_start_encryption(device->acl_handle, *(uint64_t *)master_ident.rand, *(uint16_t *)master_ident.ediv, encrypt_info.ltk);
                     }
@@ -1425,6 +1476,8 @@ void bt_hci_evt_hdlr(struct bt_hci_pkt *bt_hci_evt_pkt) {
                     device->pkt_retry = 0;
                     printf("dev: %ld acl_handle: 0x%04X\n", device->ids.id, device->acl_handle);
                     bt_mon_log(true, "dev: %ld acl_handle: 0x%04X\n", device->ids.id, device->acl_handle);
+                    /* Play P1/P2 connected melody asynchronously */
+                    buzzer_play_connected_for_device(device);
                     bt_hci_cmd_le_set_adv_disable(NULL);
                     bt_hci_cmd_remote_name_request(device->remote_bdaddr);
                 }
@@ -1466,6 +1519,8 @@ void bt_hci_evt_hdlr(struct bt_hci_pkt *bt_hci_evt_pkt) {
             bt_host_get_dev_from_handle(disconn_complete->handle, &device);
             if (device) {
                 printf("# DISCONN from dev: %ld\n", device->ids.id);
+                /* Play P1/P2 disconnected melody asynchronously */
+                buzzer_play_disconnected_for_device(device);
                 bt_host_reset_dev(device);
                 if (bt_host_get_active_dev(&device) == BT_NONE) {
                     if (config.global_cfg.inquiry_mode == INQ_AUTO) {
